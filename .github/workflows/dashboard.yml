@@ -3,8 +3,7 @@
 #   for any CPAN module.  Just copy to .github/workflows/dashboard.yml to your repo
 name: Test Dashboard
 
-permissions:
-  contents: write # needed to push to gh-pages
+permissions: {}
 
 on:
   push:
@@ -24,6 +23,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    permissions:
+      contents: write # needed to push to gh-pages
     strategy:
       matrix:
         perl: ["5.40"]
@@ -96,11 +97,11 @@ jobs:
 
       - name: Set snapshot variables
         run: |
-          echo "SNAPSHOT_TIMESTAMP=$(date -u +%Y-%m-%dT%H%M%SZ)" >> $GITHUB_ENV
-          echo "SNAPSHOT_SHA=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
+          echo "SNAPSHOT_TIMESTAMP=$(date -u +%Y-%m-%dT%H%M%SZ)" >> "$GITHUB_ENV"
+          echo "SNAPSHOT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
 
       - name: Add local bin to PATH
-        run: echo "$(pwd)/local/bin" >> $GITHUB_PATH
+        run: echo "$(pwd)/local/bin" >> "$GITHUB_PATH"
 
       - name: Install App::Test::Generator
         run: |
@@ -109,7 +110,7 @@ jobs:
             perl Makefile.PL && make install
           else
             echo "Install ATG"
-            cpanm -iqn App::Test::Generator@0.46
+            cpanm -iqn App::Test::Generator@0.51
           fi
 
       - name: Generate dashboard
@@ -179,7 +180,7 @@ jobs:
           # --generate_test=mutant and --generate_fuzz.
           git add xt/mutant_*.t xt/conf/mutant_*.yml 2>/dev/null || true
           # Force add any untracked files matching the pattern
-          find xt -name 'mutant_*.t' -o -name 'mutant_*.yml' | xargs git add 2>/dev/null || true
+          find xt \( -name 'mutant_*.t' -o -name 'mutant_*.yml' \) -print0 | xargs -0 git add 2>/dev/null || true
           git diff --cached --stat
           git config user.name "GitHub Actions"
           git config user.email "github-actions@github.com"
@@ -194,7 +195,7 @@ jobs:
       # Deploy HTML report to GitHub Pages
       - name: Publish test dashboard
         if: github.event_name != 'pull_request'
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./cover_html
